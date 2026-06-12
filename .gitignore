@@ -1,0 +1,49 @@
+# Python environment
+guenv/
+venv/
+env/
+.venv/
+*.pyc
+__pycache__/
+*.egg-info/
+dist/
+build/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Database
+data/guardrail.db
+data/mlruns/
+
+# LoRA adapters (can be large)
+data/lora_adapter/
+
+# Streamlit cache
+.streamlit/
+*.streamlit.pkl
+
+# Model weights (Hugging Face cache)
+.cache/
+.huggingface/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Temp files
+*.tmp
+*.bak

@@ -1,0 +1,55 @@
+version: "3.9"
+
+# ── Shared network so services talk by name ───────────────────────────────────
+networks:
+  guardrail:
+    driver: bridge
+
+# ── Named volumes for persistence ────────────────────────────────────────────
+volumes:
+  hf_cache:      # Hugging Face model weights — survives container restarts
+  guardrail_db:  # SQLite data directory
+
+services:
+
+  # ── Inference microservice ──────────────────────────────────────────────────
+  inference_api:
+    build:
+      context: ./services/inference_api
+      dockerfile: Dockerfile
+    container_name: guardrail_inference
+    restart: unless-stopped
+    networks: [guardrail]
+    ports:
+      - "8000:8000"         # Expose for direct testing; remove in production
+    volumes:
+      - hf_cache:/app/.cache/huggingface   # Cache model weights across restarts
+    environment:
+      MODEL_NAME:            "unitary/multilingual-toxic-xlm-roberta"
+      GUARDRAIL_THRESHOLD:   "0.65"
+      LORA_ADAPTER_PATH:     ""            # Set to /adapters/latest if using LoRA
+      CORS_ORIGINS:          "http://localhost:8501"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s     # Model download can take a while on first run
+
+  # ── Streamlit frontend ──────────────────────────────────────────────────────
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    container_name: guardrail_ui
+    restart: unless-stopped
+    networks: [guardrail]
+    ports:
+      - "8501:8501"
+    volumes:
+      - guardrail_db:/app/data   # Persist SQLite database
+    environment:
+      INFERENCE_API_URL: "http://inference_api:8000"   # Internal DNS — no localhost
+    depends_on:
+      inference_api:
+        condition: service_healthy   # Wait for model to finish loading
